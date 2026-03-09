@@ -1,108 +1,108 @@
-# name: AI Debug CI
-
-# on:
-#   push:
-#     branches: [ main, master ]
-#   pull_request:
-#     branches: [ main, master ]
-
-# jobs:
-#   build:
-#     runs-on: ubuntu-latest
-
-#     strategy:
-#       matrix:
-#         node-version: [18.x, 20.x]
-
-#     steps:
-#     - uses: actions/checkout@v3
-#     - name: Use Node.js ${{ matrix.node-version }}
-#       uses: actions/setup-node@v3
-#       with:
-#         node-version: ${{ matrix.node-version }}
-#         cache: 'npm'
-#     - run: npm ci
-#     - run: npm test
-
-name: AI Code Debugger
+name: AI Debug CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   pull_request:
+    branches: [ main, master ]
 
 jobs:
-  analyze-js-errors:
+  build:
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
     steps:
+    - uses: actions/checkout@v3
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+    - run: npm ci
+    - run: npm test
 
-      # 1️⃣ Checkout repository
-      - name: Checkout code
-        uses: actions/checkout@v4
+# name: AI Code Debugger
 
+# on:
+#   push:
+#     branches: [ main ]
+#   pull_request:
 
-      # 2️⃣ Setup Node
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+# jobs:
+#   analyze-js-errors:
+#     runs-on: ubuntu-latest
 
+#     steps:
 
-      # 3️⃣ Install dependencies
-      - name: Install dependencies
-        run: |
-          if [ -f package.json ]; then
-            npm install
-          fi
-
-
-      # 4️⃣ Run project / tests and capture ANY errors
-      - name: Run project and capture logs
-        id: run_tests
-        run: |
-          echo "Running project..."
-
-          # Run common commands but never fail workflow
-          (npm run build || true) > build_log.txt 2>&1
-          (npm test || true) > test_log.txt 2>&1
-          (npm start || true) > run_log.txt 2>&1
-
-          # Combine all logs
-          cat build_log.txt test_log.txt run_log.txt > combined_logs.txt
+#       # 1️⃣ Checkout repository
+#       - name: Checkout code
+#         uses: actions/checkout@v4
 
 
-      # 5️⃣ Send logs to your LLM API
-      - name: Send logs to LLM
-        run: |
-
-          LOGS=$(cat combined_logs.txt | jq -Rs .)
-
-          curl -X POST ${{ secrets.LLM_API_URL }}/analyze \
-          -H "Authorization: Bearer ${{ secrets.LLM_API_KEY }}" \
-          -H "Content-Type: application/json" \
-          -d "{
-                \"repo\": \"${{ github.repository }}\",
-                \"commit\": \"${{ github.sha }}\",
-                \"logs\": $LOGS
-              }" > ai_result.json
+#       # 2️⃣ Setup Node
+#       - name: Setup Node
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
 
 
-      # 6️⃣ Save AI report
-      - name: Save AI report
-        run: |
-          mkdir -p ai-report
-          cat ai_result.json > ai-report/analysis.json
+#       # 3️⃣ Install dependencies
+#       - name: Install dependencies
+#         run: |
+#           if [ -f package.json ]; then
+#             npm install
+#           fi
 
 
-      # 7️⃣ Create Pull Request with AI analysis
-      - name: Create PR with report
-        uses: peter-evans/create-pull-request@v5
-        with:
-          title: "AI Detected Issues in Commit ${{ github.sha }}"
-          branch: ai-analysis-${{ github.run_id }}
-          commit-message: "AI debugging report"
-          body: |
-            This PR contains AI analysis for the latest commit.
+#       # 4️⃣ Run project / tests and capture ANY errors
+#       - name: Run project and capture logs
+#         id: run_tests
+#         run: |
+#           echo "Running project..."
 
-            Check **ai-report/analysis.json** for detected issues and suggested fixes.
+#           # Run common commands but never fail workflow
+#           (npm run build || true) > build_log.txt 2>&1
+#           (npm test || true) > test_log.txt 2>&1
+#           (npm start || true) > run_log.txt 2>&1
+
+#           # Combine all logs
+#           cat build_log.txt test_log.txt run_log.txt > combined_logs.txt
+
+
+#       # 5️⃣ Send logs to your LLM API
+#       - name: Send logs to LLM
+#         run: |
+
+#           LOGS=$(cat combined_logs.txt | jq -Rs .)
+
+#           curl -X POST ${{ secrets.LLM_API_URL }}/analyze \
+#           -H "Authorization: Bearer ${{ secrets.LLM_API_KEY }}" \
+#           -H "Content-Type: application/json" \
+#           -d "{
+#                 \"repo\": \"${{ github.repository }}\",
+#                 \"commit\": \"${{ github.sha }}\",
+#                 \"logs\": $LOGS
+#               }" > ai_result.json
+
+
+#       # 6️⃣ Save AI report
+#       - name: Save AI report
+#         run: |
+#           mkdir -p ai-report
+#           cat ai_result.json > ai-report/analysis.json
+
+
+#       # 7️⃣ Create Pull Request with AI analysis
+#       - name: Create PR with report
+#         uses: peter-evans/create-pull-request@v5
+#         with:
+#           title: "AI Detected Issues in Commit ${{ github.sha }}"
+#           branch: ai-analysis-${{ github.run_id }}
+#           commit-message: "AI debugging report"
+#           body: |
+#             This PR contains AI analysis for the latest commit.
+
+#             Check **ai-report/analysis.json** for detected issues and suggested fixes.
